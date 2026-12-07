@@ -1,0 +1,90 @@
+index html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Notebook</title>
+<style>
+  :root { --paper: #fffef7; --ink: #1d2b53; --line: #c9d8ee; color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #151b2b; --ink: #eef2ff; --line: #34415f; color-scheme: dark; }
+  }
+  body { margin: auto; max-width: 600px; padding: 20px; background: var(--paper);
+         color: var(--ink); font-family: Georgia, serif; }
+  input, textarea, button { box-sizing: border-box; font: inherit; font-size: 16px;
+         color: inherit; background: transparent; border: 1px solid var(--line);
+         border-radius: 6px; padding: 10px; }
+  input, textarea { width: 100%; margin-bottom: 10px; }
+  textarea { height: 45vh; line-height: 28px; padding-top: 0; background-attachment: local;
+         background-image: repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px); }
+  ul { list-style: none; padding: 0; }
+  li button { width: 100%; text-align: left; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<h1>My Notebook</h1>
+<input id="title" placeholder="Title">
+<textarea id="text" placeholder="Write here"></textarea>
+<button id="save">Save note</button>
+<button id="fresh">New note</button>
+<button id="remove">Delete note</button>
+<p id="status" role="status"></p>
+<ul id="list"></ul>
+<script>
+  const $ = id => document.getElementById(id);
+  let notes = [];
+  let current = null;
+  try { notes = JSON.parse(localStorage.getItem('notes')) || []; }
+  catch (e) { $('status').textContent = 'Could not load saved notes.'; }
+
+  function store(message) {
+    try {
+      localStorage.setItem('notes', JSON.stringify(notes));
+      $('status').textContent = message;
+    } catch (e) {
+      $('status').textContent = 'Could not save. Copy your note somewhere safe.';
+    }
+    show();
+  }
+
+  function open(note) {
+    current = note;
+    $('title').value = note ? note.title : '';
+    $('text').value = note ? note.text : '';
+  }
+
+  function show() {
+    $('list').replaceChildren(...notes.map(note => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = note.title || 'Untitled';
+      button.onclick = () => open(note);
+      item.append(button);
+      return item;
+    }));
+  }
+
+  $('save').onclick = () => {
+    if (!current) { current = {}; notes.unshift(current); }
+    current.title = $('title').value;
+    current.text = $('text').value;
+    store('Saved');
+  };
+  $('fresh').onclick = () => { open(null); $('status').textContent = ''; };
+  let armed = null;
+  $('remove').onclick = () => {
+    if (!current) return;
+    if (armed !== current) {
+      armed = current;
+      $('status').textContent = 'Tap Delete note again to confirm.';
+      return;
+    }
+    notes = notes.filter(n => n !== current);
+    open(null);
+    store('Deleted');
+  };
+  show();
+</script>
+</body>
+</html>
